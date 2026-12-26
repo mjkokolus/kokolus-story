@@ -1,0 +1,793 @@
+<!doctype html>
+<html class="staticrypt-html" lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="robots" content="noindex" />
+<meta name="theme-color" content="#f2f1ed" />
+<!--share-->
+<title>For the family</title>
+<meta http-equiv="cache-control" content="no-cache" />
+<link rel="icon" type="image/svg+xml" href="/kokolus-story/favicon.svg" />
+<link rel="apple-touch-icon" href="/kokolus-story/apple-touch-icon.png" />
+<link rel="stylesheet" href="/kokolus-story/kit/font.css" />
+<style>
+/*
+ * Design tokens — The Kokolus Story.
+ * Palette taken from the material: Carpathian forest, limestone and cement dust,
+ * kiln rust, and the grey-white of census paper. Components use these, never raw colors.
+ */
+:root {
+  /* Surfaces */
+  --paper: #f2f1ed;          /* page background: cool limestone */
+  --paper-raised: #fbfaf7;   /* cards, panels, map controls */
+  --paper-sunk: #e6e4dd;     /* table stripes, inset areas */
+  --line: #d3d0c6;           /* hairlines, borders */
+
+  /* Ink */
+  --ink: #1d221e;            /* body text (contrast ≥ 14:1 on --paper) */
+  --ink-soft: #4b524b;       /* secondary text (≥ 7:1) */
+  --ink-faint: #6b716a;      /* captions, metadata (≥ 4.5:1) */
+
+  /* Material accents */
+  --forest: #34442f;         /* Carpathian green: links, primary actions */
+  --forest-tint: #dfe5d9;
+  --cement: #8a8c84;         /* Lehigh cement: neutral data series */
+  --kiln: #9b4726;           /* kiln rust: highlight, the direct line */
+  --kiln-tint: #f0ddd3;
+  --river: #3d5a6c;          /* the Atlantic / routes on maps */
+
+  /* Confidence colours (paired with text labels, never colour alone) */
+  --conf-documented: var(--forest);
+  --conf-probable: var(--river);
+  --conf-lore: var(--kiln);
+  --conf-hypothesis: var(--cement);
+
+  /* Type */
+  --font: "Instrument Sans", system-ui, sans-serif;
+  --tracking-title: -0.025em;
+  --step--1: clamp(0.875rem, 0.84rem + 0.15vw, 0.95rem);
+  --step-0: clamp(1rem, 0.96rem + 0.2vw, 1.125rem);
+  --step-1: clamp(1.2rem, 1.1rem + 0.5vw, 1.5rem);
+  --step-2: clamp(1.5rem, 1.25rem + 1.2vw, 2.25rem);
+  --step-3: clamp(2rem, 1.5rem + 2.4vw, 3.5rem);
+  --step-4: clamp(2.5rem, 1.6rem + 4.4vw, 6rem);
+  --measure: 66ch;
+
+  /* Space */
+  --space-xs: 0.5rem;
+  --space-s: 1rem;
+  --space-m: clamp(1.25rem, 1rem + 1vw, 2rem);
+  --space-l: clamp(2rem, 1.5rem + 2.5vw, 4rem);
+  --space-xl: clamp(3rem, 2rem + 5vw, 8rem);
+  --gutter: clamp(1.25rem, 3.8vw, 6rem);
+  --radius: 4px;
+
+  /* Motion */
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --dur: 420ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root { --dur: 0ms; }
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html { background: var(--paper); color: var(--ink); font-family: var(--font); -webkit-text-size-adjust: 100%; }
+body { margin: 0; font-size: 1.1875rem; line-height: 1.5; }
+.hidden { display: none !important; }
+main { max-width: 27rem; margin: 0 auto; padding: clamp(2rem, 12vh, 7rem) 1.5rem 3rem; }
+h1 { font-size: 2.25rem; font-weight: 420; letter-spacing: var(--tracking-title); line-height: 1.1; margin: 0 0 0.75rem; color: var(--forest); }
+p { margin: 0 0 1.5rem; }
+label[for="staticrypt-password"] { display: block; font-weight: 560; margin-bottom: 0.4rem; }
+#staticrypt-password {
+  width: 100%; min-height: 56px; padding: 0 0.9rem; font: inherit; font-size: 1.25rem; color: var(--ink);
+  background: var(--paper-raised); border: 1px solid var(--ink-faint); border-radius: var(--radius);
+}
+button, input[type="submit"] { font: inherit; cursor: pointer; border-radius: var(--radius); -webkit-appearance: none; appearance: none; }
+#show { min-height: 48px; padding: 0; background: none; border: 0; color: var(--forest); text-decoration: underline; text-underline-offset: 0.2em; }
+label.remember { display: flex; align-items: center; gap: 0.8rem; min-height: 56px; margin: 0.25rem 0 0.75rem; }
+.remember input { width: 1.5rem; height: 1.5rem; margin: 0; accent-color: var(--forest); flex: none; }
+.go { width: 100%; min-height: 56px; border: 0; background: var(--forest); color: var(--paper-raised); font-weight: 560; font-size: 1.25rem; }
+.go:disabled { opacity: 0.7; }
+#problem { color: var(--kiln); font-weight: 560; margin: 0 0 1rem; }
+#problem:empty { display: none; }
+.front { display: inline-flex; align-items: center; min-height: 48px; margin-top: 1.5rem; color: var(--ink-soft); }
+:focus-visible { outline: 3px solid var(--kiln); outline-offset: 3px; }
+</style>
+</head>
+<body class="staticrypt-body">
+<noscript><main><p>This page needs JavaScript. Turn it on in your browser, then open the link again.</p></main></noscript>
+<!-- Blank paper while a remembered or linked password is being tried. -->
+<div id="staticrypt_loading"></div>
+<div id="staticrypt_content" class="hidden">
+  <main>
+    <h1>For the family</h1>
+    <p>These pages have everyone in them, so they’re just for us. Type the family password, or open the link you were sent.</p>
+    <form id="staticrypt-form" action="#" method="post">
+      <label for="staticrypt-password">Family password</label>
+      <input id="staticrypt-password" type="password" name="password" autocomplete="current-password"
+        autocapitalize="off" autocorrect="off" spellcheck="false" />
+      <button type="button" id="show">Show password</button>
+      <label id="staticrypt-remember-label" class="remember hidden">
+        <input id="staticrypt-remember" type="checkbox" name="remember" checked />
+        Remember me on this device
+      </label>
+      <p id="problem" role="alert"></p>
+      <input type="submit" class="go" value="Open" />
+    </form>
+    <a class="front" href="/kokolus-story/">Go to the front page</a>
+  </main>
+</div>
+<script>
+// these variables will be filled when generating the file - the template format is 'variable_name'
+const staticryptInitiator = ((function(){
+  const exports = {};
+  const cryptoEngine = ((function(){
+  const exports = {};
+  const { subtle } = crypto;
+
+const IV_BITS = 16 * 8;
+const HEX_BITS = 4;
+const ENCRYPTION_ALGO = "AES-CBC";
+
+/**
+ * Translates between utf8 encoded hexadecimal strings
+ * and Uint8Array bytes.
+ */
+const HexEncoder = {
+    /**
+     * hex string -> bytes
+     * @param {string} hexString
+     * @returns {Uint8Array}
+     */
+    parse: function (hexString) {
+        if (hexString.length % 2 !== 0) throw "Invalid hexString";
+        const arrayBuffer = new Uint8Array(hexString.length / 2);
+
+        for (let i = 0; i < hexString.length; i += 2) {
+            const byteValue = parseInt(hexString.substring(i, i + 2), 16);
+            if (isNaN(byteValue)) {
+                throw "Invalid hexString";
+            }
+            arrayBuffer[i / 2] = byteValue;
+        }
+        return arrayBuffer;
+    },
+
+    /**
+     * bytes -> hex string
+     * @param {Uint8Array} bytes
+     * @returns {string}
+     */
+    stringify: function (bytes) {
+        const hexBytes = [];
+
+        for (let i = 0; i < bytes.length; ++i) {
+            let byteString = bytes[i].toString(16);
+            if (byteString.length < 2) {
+                byteString = "0" + byteString;
+            }
+            hexBytes.push(byteString);
+        }
+        return hexBytes.join("");
+    },
+};
+
+/**
+ * Translates between utf8 strings and Uint8Array bytes.
+ */
+const UTF8Encoder = {
+    parse: function (str) {
+        return new TextEncoder().encode(str);
+    },
+
+    stringify: function (bytes) {
+        return new TextDecoder().decode(bytes);
+    },
+};
+
+/**
+ * Salt and encrypt a msg with a password.
+ */
+async function encrypt(msg, hashedPassword) {
+    // Must be 16 bytes, unpredictable, and preferably cryptographically random. However, it need not be secret.
+    // https://developer.mozilla.org/en-US/docs/Web/API/SubtleCrypto/encrypt#parameters
+    const iv = crypto.getRandomValues(new Uint8Array(IV_BITS / 8));
+
+    const key = await subtle.importKey("raw", HexEncoder.parse(hashedPassword), ENCRYPTION_ALGO, false, ["encrypt"]);
+
+    const encrypted = await subtle.encrypt(
+        {
+            name: ENCRYPTION_ALGO,
+            iv: iv,
+        },
+        key,
+        UTF8Encoder.parse(msg)
+    );
+
+    // iv will be 32 hex characters, we prepend it to the ciphertext for use in decryption
+    return HexEncoder.stringify(iv) + HexEncoder.stringify(new Uint8Array(encrypted));
+}
+exports.encrypt = encrypt;
+
+/**
+ * Decrypt a salted msg using a password.
+ *
+ * @param {string} encryptedMsg
+ * @param {string} hashedPassword
+ * @returns {Promise<string>}
+ */
+async function decrypt(encryptedMsg, hashedPassword) {
+    const ivLength = IV_BITS / HEX_BITS;
+    const iv = HexEncoder.parse(encryptedMsg.substring(0, ivLength));
+    const encrypted = encryptedMsg.substring(ivLength);
+
+    const key = await subtle.importKey("raw", HexEncoder.parse(hashedPassword), ENCRYPTION_ALGO, false, ["decrypt"]);
+
+    const outBuffer = await subtle.decrypt(
+        {
+            name: ENCRYPTION_ALGO,
+            iv: iv,
+        },
+        key,
+        HexEncoder.parse(encrypted)
+    );
+
+    return UTF8Encoder.stringify(new Uint8Array(outBuffer));
+}
+exports.decrypt = decrypt;
+
+/**
+ * Salt and hash the password so it can be stored in localStorage without opening a password reuse vulnerability.
+ *
+ * @param {string} password
+ * @param {string} salt
+ * @returns {Promise<string>}
+ */
+async function hashPassword(password, salt) {
+    // we hash the password in multiple steps, each adding more iterations. This is because we used to allow less
+    // iterations, so for backward compatibility reasons, we need to support going from that to more iterations.
+    let hashedPassword = await hashLegacyRound(password, salt);
+
+    hashedPassword = await hashSecondRound(hashedPassword, salt);
+
+    return hashThirdRound(hashedPassword, salt);
+}
+exports.hashPassword = hashPassword;
+
+/**
+ * This hashes the password with 1k iterations. This is a low number, we need this function to support backwards
+ * compatibility.
+ *
+ * @param {string} password
+ * @param {string} salt
+ * @returns {Promise<string>}
+ */
+function hashLegacyRound(password, salt) {
+    return pbkdf2(password, salt, 1000, "SHA-1");
+}
+exports.hashLegacyRound = hashLegacyRound;
+
+/**
+ * Add a second round of iterations. This is because we used to use 1k, so for backwards compatibility with
+ * remember-me/autodecrypt links, we need to support going from that to more iterations.
+ *
+ * @param hashedPassword
+ * @param salt
+ * @returns {Promise<string>}
+ */
+function hashSecondRound(hashedPassword, salt) {
+    return pbkdf2(hashedPassword, salt, 14000, "SHA-256");
+}
+exports.hashSecondRound = hashSecondRound;
+
+/**
+ * Add a third round of iterations to bring total number to 600k. This is because we used to use 1k, then 15k, so for
+ * backwards compatibility with remember-me/autodecrypt links, we need to support going from that to more iterations.
+ *
+ * @param hashedPassword
+ * @param salt
+ * @returns {Promise<string>}
+ */
+function hashThirdRound(hashedPassword, salt) {
+    return pbkdf2(hashedPassword, salt, 585000, "SHA-256");
+}
+exports.hashThirdRound = hashThirdRound;
+
+/**
+ * Salt and hash the password so it can be stored in localStorage without opening a password reuse vulnerability.
+ *
+ * @param {string} password
+ * @param {string} salt
+ * @param {int} iterations
+ * @param {string} hashAlgorithm
+ * @returns {Promise<string>}
+ */
+async function pbkdf2(password, salt, iterations, hashAlgorithm) {
+    const key = await subtle.importKey("raw", UTF8Encoder.parse(password), "PBKDF2", false, ["deriveBits"]);
+
+    const keyBytes = await subtle.deriveBits(
+        {
+            name: "PBKDF2",
+            hash: hashAlgorithm,
+            iterations,
+            salt: UTF8Encoder.parse(salt),
+        },
+        key,
+        256
+    );
+
+    return HexEncoder.stringify(new Uint8Array(keyBytes));
+}
+
+function generateRandomSalt() {
+    const bytes = crypto.getRandomValues(new Uint8Array(128 / 8));
+
+    return HexEncoder.stringify(new Uint8Array(bytes));
+}
+exports.generateRandomSalt = generateRandomSalt;
+
+async function signMessage(hashedPassword, message) {
+    const key = await subtle.importKey(
+        "raw",
+        HexEncoder.parse(hashedPassword),
+        {
+            name: "HMAC",
+            hash: "SHA-256",
+        },
+        false,
+        ["sign"]
+    );
+    const signature = await subtle.sign("HMAC", key, UTF8Encoder.parse(message));
+
+    return HexEncoder.stringify(new Uint8Array(signature));
+}
+exports.signMessage = signMessage;
+
+function getRandomAlphanum() {
+    const possibleCharacters = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
+
+    let byteArray;
+    let parsedInt;
+
+    // Keep generating new random bytes until we get a value that falls
+    // within a range that can be evenly divided by possibleCharacters.length
+    do {
+        byteArray = crypto.getRandomValues(new Uint8Array(1));
+        // extract the lowest byte to get an int from 0 to 255 (probably unnecessary, since we're only generating 1 byte)
+        parsedInt = byteArray[0] & 0xff;
+    } while (parsedInt >= 256 - (256 % possibleCharacters.length));
+
+    // Take the modulo of the parsed integer to get a random number between 0 and totalLength - 1
+    const randomIndex = parsedInt % possibleCharacters.length;
+
+    return possibleCharacters[randomIndex];
+}
+
+/**
+ * Generate a random string of a given length.
+ *
+ * @param {int} length
+ * @returns {string}
+ */
+function generateRandomString(length) {
+    let randomString = "";
+
+    for (let i = 0; i < length; i++) {
+        randomString += getRandomAlphanum();
+    }
+
+    return randomString;
+}
+exports.generateRandomString = generateRandomString;
+
+  return exports;
+})());
+const codec = ((function(){
+  const exports = {};
+  /**
+ * Initialize the codec with the provided cryptoEngine - this return functions to encode and decode messages.
+ *
+ * @param cryptoEngine - the engine to use for encryption / decryption
+ */
+function init(cryptoEngine) {
+    const exports = {};
+
+    /**
+     * Top-level function for encoding a message.
+     * Includes password hashing, encryption, and signing.
+     *
+     * @param {string} msg
+     * @param {string} password
+     * @param {string} salt
+     *
+     * @returns {string} The encoded text
+     */
+    async function encode(msg, password, salt) {
+        const hashedPassword = await cryptoEngine.hashPassword(password, salt);
+
+        const encrypted = await cryptoEngine.encrypt(msg, hashedPassword);
+
+        // we use the hashed password in the HMAC because this is effectively what will be used a password (so we can store
+        // it in localStorage safely, we don't use the clear text password)
+        const hmac = await cryptoEngine.signMessage(hashedPassword, encrypted);
+
+        return hmac + encrypted;
+    }
+    exports.encode = encode;
+
+    /**
+     * Encode using a password that has already been hashed. This is useful to encode multiple messages in a row, that way
+     * we don't need to hash the password multiple times.
+     *
+     * @param {string} msg
+     * @param {string} hashedPassword
+     *
+     * @returns {string} The encoded text
+     */
+    async function encodeWithHashedPassword(msg, hashedPassword) {
+        const encrypted = await cryptoEngine.encrypt(msg, hashedPassword);
+
+        // we use the hashed password in the HMAC because this is effectively what will be used a password (so we can store
+        // it in localStorage safely, we don't use the clear text password)
+        const hmac = await cryptoEngine.signMessage(hashedPassword, encrypted);
+
+        return hmac + encrypted;
+    }
+    exports.encodeWithHashedPassword = encodeWithHashedPassword;
+
+    /**
+     * Top-level function for decoding a message.
+     * Includes signature check and decryption.
+     *
+     * @param {string} signedMsg
+     * @param {string} hashedPassword
+     * @param {string} salt
+     * @param {int} backwardCompatibleAttempt
+     * @param {string} originalPassword
+     *
+     * @returns {Object} {success: true, decoded: string} | {success: false, message: string}
+     */
+    async function decode(signedMsg, hashedPassword, salt, backwardCompatibleAttempt = 0, originalPassword = "") {
+        const encryptedHMAC = signedMsg.substring(0, 64);
+        const encryptedMsg = signedMsg.substring(64);
+        const decryptedHMAC = await cryptoEngine.signMessage(hashedPassword, encryptedMsg);
+
+        if (decryptedHMAC !== encryptedHMAC) {
+            // we have been raising the number of iterations in the hashing algorithm multiple times, so to support the old
+            // remember-me/autodecrypt links we need to try bringing the old hashes up to speed.
+            originalPassword = originalPassword || hashedPassword;
+            if (backwardCompatibleAttempt === 0) {
+                const updatedHashedPassword = await cryptoEngine.hashThirdRound(originalPassword, salt);
+
+                return decode(signedMsg, updatedHashedPassword, salt, backwardCompatibleAttempt + 1, originalPassword);
+            }
+            if (backwardCompatibleAttempt === 1) {
+                let updatedHashedPassword = await cryptoEngine.hashSecondRound(originalPassword, salt);
+                updatedHashedPassword = await cryptoEngine.hashThirdRound(updatedHashedPassword, salt);
+
+                return decode(signedMsg, updatedHashedPassword, salt, backwardCompatibleAttempt + 1, originalPassword);
+            }
+
+            return { success: false, message: "Signature mismatch" };
+        }
+
+        return {
+            success: true,
+            decoded: await cryptoEngine.decrypt(encryptedMsg, hashedPassword),
+        };
+    }
+    exports.decode = decode;
+
+    return exports;
+}
+exports.init = init;
+
+  return exports;
+})());
+const decode = codec.init(cryptoEngine).decode;
+
+/**
+ * Initialize the staticrypt module, that exposes functions callbable by the password_template.
+ *
+ * @param {{
+ *  staticryptEncryptedMsgUniqueVariableName: string,
+ *  isRememberEnabled: boolean,
+ *  rememberDurationInDays: number,
+ *  staticryptSaltUniqueVariableName: string,
+ * }} staticryptConfig - object of data that is stored on the password_template at encryption time.
+ *
+ * @param {{
+ *  rememberExpirationKey: string,
+ *  rememberPassphraseKey: string,
+ *  replaceHtmlCallback: function,
+ *  clearLocalStorageCallback: function,
+ * }} templateConfig - object of data that can be configured by a custom password_template.
+ */
+function init(staticryptConfig, templateConfig) {
+    const exports = {};
+
+    /**
+     * Decrypt our encrypted page, replace the whole HTML.
+     *
+     * @param {string} hashedPassword
+     * @returns {Promise<boolean>}
+     */
+    async function decryptAndReplaceHtml(hashedPassword) {
+        const { staticryptEncryptedMsgUniqueVariableName, staticryptSaltUniqueVariableName } = staticryptConfig;
+        const { replaceHtmlCallback } = templateConfig;
+
+        const result = await decode(
+            staticryptEncryptedMsgUniqueVariableName,
+            hashedPassword,
+            staticryptSaltUniqueVariableName
+        );
+        if (!result.success) {
+            return false;
+        }
+        const plainHTML = result.decoded;
+
+        // if the user configured a callback call it, otherwise just replace the whole HTML
+        if (typeof replaceHtmlCallback === "function") {
+            replaceHtmlCallback(plainHTML);
+        } else {
+            document.write(plainHTML);
+            document.close();
+        }
+
+        return true;
+    }
+
+    /**
+     * Attempt to decrypt the page and replace the whole HTML.
+     *
+     * @param {string} password
+     * @param {boolean} isRememberChecked
+     *
+     * @returns {Promise<{isSuccessful: boolean, hashedPassword?: string}>} - we return an object, so that if we want to
+     *   expose more information in the future we can do it without breaking the password_template
+     */
+    async function handleDecryptionOfPage(password, isRememberChecked) {
+        const { staticryptSaltUniqueVariableName } = staticryptConfig;
+
+        // decrypt and replace the whole page
+        const hashedPassword = await cryptoEngine.hashPassword(password, staticryptSaltUniqueVariableName);
+        return handleDecryptionOfPageFromHash(hashedPassword, isRememberChecked);
+    }
+    exports.handleDecryptionOfPage = handleDecryptionOfPage;
+
+    async function handleDecryptionOfPageFromHash(hashedPassword, isRememberChecked) {
+        const { isRememberEnabled, rememberDurationInDays } = staticryptConfig;
+        const { rememberExpirationKey, rememberPassphraseKey } = templateConfig;
+
+        const isDecryptionSuccessful = await decryptAndReplaceHtml(hashedPassword);
+
+        if (!isDecryptionSuccessful) {
+            return {
+                isSuccessful: false,
+                hashedPassword,
+            };
+        }
+
+        // remember the hashedPassword and set its expiration if necessary
+        if (isRememberEnabled && isRememberChecked) {
+            window.localStorage.setItem(rememberPassphraseKey, hashedPassword);
+
+            // set the expiration if the duration isn't 0 (meaning no expiration)
+            if (rememberDurationInDays > 0) {
+                window.localStorage.setItem(
+                    rememberExpirationKey,
+                    (new Date().getTime() + rememberDurationInDays * 24 * 60 * 60 * 1000).toString()
+                );
+            }
+        }
+
+        return {
+            isSuccessful: true,
+            hashedPassword,
+        };
+    }
+    exports.handleDecryptionOfPageFromHash = handleDecryptionOfPageFromHash;
+
+    /**
+     * Clear localstorage from staticrypt related values
+     */
+    function clearLocalStorage() {
+        const { clearLocalStorageCallback, rememberExpirationKey, rememberPassphraseKey } = templateConfig;
+
+        if (typeof clearLocalStorageCallback === "function") {
+            clearLocalStorageCallback();
+        } else {
+            localStorage.removeItem(rememberPassphraseKey);
+            localStorage.removeItem(rememberExpirationKey);
+        }
+    }
+
+    async function handleDecryptOnLoad() {
+        let isSuccessful = await decryptOnLoadFromUrl();
+
+        if (!isSuccessful) {
+            isSuccessful = await decryptOnLoadFromRememberMe();
+        }
+
+        return { isSuccessful };
+    }
+    exports.handleDecryptOnLoad = handleDecryptOnLoad;
+
+    /**
+     * Clear storage if we are logging out
+     *
+     * @returns {boolean} - whether we logged out
+     */
+    function logoutIfNeeded() {
+        const logoutKey = "staticrypt_logout";
+
+        // handle logout through query param
+        const queryParams = new URLSearchParams(window.location.search);
+        if (queryParams.has(logoutKey)) {
+            clearLocalStorage();
+            return true;
+        }
+
+        // handle logout through URL fragment
+        const hash = window.location.hash.substring(1);
+        if (hash.includes(logoutKey)) {
+            clearLocalStorage();
+            return true;
+        }
+
+        return false;
+    }
+
+    /**
+     * To be called on load: check if we want to try to decrypt and replace the HTML with the decrypted content, and
+     * try to do it if needed.
+     *
+     * @returns {Promise<boolean>} true if we derypted and replaced the whole page, false otherwise
+     */
+    async function decryptOnLoadFromRememberMe() {
+        const { rememberDurationInDays } = staticryptConfig;
+        const { rememberExpirationKey, rememberPassphraseKey } = templateConfig;
+
+        // if we are login out, terminate
+        if (logoutIfNeeded()) {
+            return false;
+        }
+
+        // if there is expiration configured, check if we're not beyond the expiration
+        if (rememberDurationInDays && rememberDurationInDays > 0) {
+            const expiration = localStorage.getItem(rememberExpirationKey),
+                isExpired = expiration && new Date().getTime() > parseInt(expiration);
+
+            if (isExpired) {
+                clearLocalStorage();
+                return false;
+            }
+        }
+
+        const hashedPassword = localStorage.getItem(rememberPassphraseKey);
+
+        if (hashedPassword) {
+            // try to decrypt
+            const isDecryptionSuccessful = await decryptAndReplaceHtml(hashedPassword);
+
+            // if the decryption is unsuccessful the password might be wrong - silently clear the saved data and let
+            // the user fill the password form again
+            if (!isDecryptionSuccessful) {
+                clearLocalStorage();
+                return false;
+            }
+
+            return true;
+        }
+
+        return false;
+    }
+
+    async function decryptOnLoadFromUrl() {
+        const passwordKey = "staticrypt_pwd";
+        const rememberMeKey = "remember_me";
+
+        // try to get the password from the query param (for backward compatibility - we now want to avoid this method,
+        // since it sends the hashed password to the server which isn't needed)
+        const queryParams = new URLSearchParams(window.location.search);
+        const hashedPasswordQuery = queryParams.get(passwordKey);
+        const rememberMeQuery = queryParams.get(rememberMeKey);
+
+        const urlFragment = window.location.hash.substring(1);
+        // get the password from the url fragment
+        const hashedPasswordRegexMatch = urlFragment.match(new RegExp(passwordKey + "=([^&]*)"));
+        const hashedPasswordFragment = hashedPasswordRegexMatch ? hashedPasswordRegexMatch[1] : null;
+        const rememberMeFragment = urlFragment.includes(rememberMeKey);
+
+        const hashedPassword = hashedPasswordFragment || hashedPasswordQuery;
+        const rememberMe = rememberMeFragment || rememberMeQuery;
+
+        if (hashedPassword) {
+            return handleDecryptionOfPageFromHash(hashedPassword, rememberMe);
+        }
+
+        return false;
+    }
+
+    return exports;
+}
+exports.init = init;
+
+  return exports;
+})());
+const templateError = "That password didn’t work. Check the spelling and try again.",
+  templateToggleAltShow = "Show password",
+  templateToggleAltHide = "Hide password",
+  isRememberEnabled = true,
+  staticryptConfig = {"staticryptEncryptedMsgUniqueVariableName":"fc42cbb9bd5c947ecae8829d7871623fb8f8f731f7a4cbb762ab3dcc00585f34976add52ed0cf54674ad684ca7586f85d9602d59a362df185920550213a940debc5fe2bf7010cd9fa111e0f41ea26ec358e6f946298197301c5f8d642df93b5b8b8b981e17d78fd65ae76859cdf3906176b5bdbe79634c34bbf888151734495865552e220e695edfada7fcc49949745841d33156fe4b992b2522e599ddb6ba28b35f69027baf89646f778f4878aa9fd822bb262eb58cc78b04e0fd9eb488afd9795bfd4837fb557ef31a98dd261d4aafe011ea963ac0bbcc532612c2224aa004984260a5805ab1eece6b17060f938451426cbf7a05da4c080066f555a06e447affb34ddc9997a20903357da98aa024c17580cd7642532cb41aa54db12a5a2a893e9648d034ea5161d929434c45d465b01c920db9f05b06e89bbcdb1af229aa5fc570bf251323681edb27c01a677bdf041c82e8ba4696646646cc63edaa5b76186bb03ef4744b15f03e07d8f00d47f434a66f88e6ab439af2a7c2b18fcb025f447dd54d63bdb3aba143a15fdb26f4022dd97d930c45d22ee94e8456f0436c973c70ab79a6fe6974ce7edbada3a46b16f46aa894524812ce6c3a3815a50b23e858b2436363ea223848990cf6690a8e5f26026626993daab2d072f436868cc419b7e5ff90c6c95cd63bd12316a5ffe7139d1d596ca9a15dc15233817a3be892cf4c516aeb4453a0a7106e9f855c427e9ee0b8c05057ed4e656f3624a976f173b7e1c7017f78ad45dc8bcb757d6820c0241615aca310a330f006945ce3cd6d68300cd3144a49144241f8e993164a7643bcb63893fcac2d27632a2932aaea8d1490157b6dbdb5a1259e855f1917da9e59774858564863f3e3b1c690d3aae3e97599cd369dfa8372929cc5f474c9a4d4c55fe7b8f9e91266af1f7645f49b119a2a28b2ccb08c322a588f7e12b4b182da41548f5de9209be8de7e49fbb18f470119f0e99e684a09772d46156e7796baf47608a96b43f0f6f3e317394855133dc8a9a377544f26e5eef189293992f30dde65c330ecb49e11a2ff4667fd1f189895fbd21a4487822e9131f05e892b7975e0df053a690efc41a49729f6ae98ebb3207f65a84bea25170d5ffa6eb3f88e2047eca6ef03529adf42c5775aca86549ea31f597c8b2f4268b16aadbd4393ab268aa2301ab39596fadd0e87ced1f74275b9d34ce3acd3a6da489dd186ca10e2f48e7307e56da9da5970aba8c9a2da5c18383877ab36c6c3db6136a83fb87ff101fcb241a34ba32b0e3446d23251e445af2b7ddfdc515edbeaf39ec50f55a61f072e4a335db0526572bf6ba9aaba9ac195749977e207a342de77d103496ad5882d4fc0445b1a598aa8d0f612e5ee68f0689394ddd58a7ee73b8b9b8a6b83615499d574c634ee92a89ad96598f87148bde477e02ee4071a74004c8e0c7a7bc9a0fda19c045ab896bb4533e407c311441deda69212594878f4b2a1ecaef4ac2ed870e34ecab0db5b4bde53388da96e281902880bf3f4e6b750198ac6e492ae82ab68dd5895881737011faef2777aeff5ffb4c40e345f87f0a8b3665bf46b1247de235dfb8921f6e2885a2c719c1a98619752aa5ebfd9d64cd7808e3dbb707f06c4c2b48225042ff4842db20ac5932b72aae28456f190b20930249c3d5e7a6aaabfc46e8becb099e763be3bb57a02e5f023d69f7bbaa0b3786f06c00cdaec7f9ae305f607e588fadc1e650f541ee8a0f99be53d34803b0dfabaa73f33cc3eab6b2375f01b10c0ffc39c9a5ca46076554109c4434af4571a4569de92aed2bc33cfe0cc873613fe9bb784cac524947f5f6409fb96c73dc8e3408077a14e4ccb5373ad78c1800f3242ab0ac1d330f4323da904bbce2915fef8362173eb2d5246f0177d5f0953d8922f4d13c123af97721bea615c9c1e9b5bad298152f0547b6b424e1e38ee8d5ac709ab9ec992d3a978fc9efbcc7ceab9b4dbcd1c72826b9ab115fe51de197a9cab4bc8d5ffcb428345e8f40638bba8e19ebdb3c170ac570da2a04da0b4935e9320311003d997ce4b6de4934ea2284389c3196a218ba31206b717f8fe592581a618936843ff1d5389e4a1d21d5a3e6f893125ae328d97e9957525f538659c28d2f439058e8a17fdf00bdd5446854554a78ff53ccdca1f3ddb0f9f6f8817e44c771aa6b4ffdcf337a049b073f1af47ddfdc37cad37646fdafdf6a52d809912f7c195815a16a3055f933ea1ebbb1cd93bbb40f93a2204ca9d8dfc45c36fb5ccb42c92c94c95d98573365b1679092eab7dd8ce4fd729cfca95a4052d5822e778ba073edb1248fa3d9c8d6f921d6218de80eb649f7c06a3b1369b513347c13dfe55d30bd14759478f862a62e79de6cfb87219683730bf50613de80c9f903443766a36639ec94ae9ad8a656d5184bd16573f9b254c96e74839fd80c624555d983b48621e5d4e5c81466186c8fac50d3b5ec8f076e1ab138d725a49a52b5fdaae8334b269d012880398cd2d7826b83e8719deb61aac097b6ccfb7eea6aee13581a2b27f5205d825d557dd34844c344142458e549f1a25a3ac391dc4f05dfa0bfd1559b1f6c0c3bde144b0a9d44a5df2723c1263102ed2d5594e214766e68a3326e137b705edf47aad0f8ef6cde186c2c0d0bfe148010dc0f68a3b5c01dbae2716e00ad23d9f9c37354f1053a246f1b0489510578e91d74d55e7b342d17a6e79b72899eb295cafefb482c1028d918e7ce8a967e5ade6f06e06a73e5feeabbf437be460f2e008a25a7027353803331aae2d8dbb7a4cb64a2c426a6dbed75a4f45463e9a17dfff9255c9c98173de250d3399ebfc325681241ce1fef27dcbee1bbd01114908c494b258d099016b3e020e0815af9dabb7d530bf54c7351f3698dbad62177af2b3feb53afc7e87afd8e7d9d9ed3607a5c0655150bdd198fb8364c2fdafa298df268382cfddffd6e27230e04a024c8cc22380bb303f844243a697d7fc81b4dd6aad207803b7fcb83cfe6a060a1a89ae7c527ae1e0b9e3513df6caa8ef039918b976a83fa3b3db94df4a6f08ff9bfabf5ec1fa2fe6422006233242c7d5ba81460abda0a5eaf05535e28ea58252e365a72fd54447e8be1702cd73a275db3504ff89e3fa053983e3cd4b1e46baeb540c856ebe1dee2e7d0eb5cb2cf63a68ed6f57eb27e306efe6e4d75a202205ff0d4a90cb164c149f4672f8f57024a79385944612f6ba3301967dafe759aa7d53817cf12cc65bb7ce0d4cb6181530d179847e30b9899ebdd68536a4b88165086aac6ac614525fb2039185e63d83d618b4197178b4701d1d989437099a35d351ad3b9b255d14f8d54001122fb36f3959344dbb663696938e8b8fd0d492f3cc8a595682f4b357fd5d0008157c422ede3fffc5d271b08d39f29da0af305c12eacf445823d33960ed6710fe79fe977001e0b5f45340a4096f3f3c2d50be55e3f4fcb47e2f82a496fa06747dde4a2f2f07def7ca54e47e43749d04c813ac679e94a3d6e20e0b607160f3f2131cb7e5288cf8db6cf4362c63375a4e86976113c57dc70abf6524c2ec684b56a8a1580af74aac9c8598c2febfa00d89c3f707da7972aa67a7169803c4f625a2731fbda9d00ae9ec4c35a142246649fc84434e8024684558a1e97170cd924a21d6ed504496507d7401e7be77c3e05467f0bbfb6c8f536f24ff322a44bd6d4d46b88c921ef2f25dd76dc7510f804d2ff0baf4ff1051d59f9f7976ee47c45ce315b187bd5806159baf2ceb4719ae4279a92149cce211f6d529214ba8db4ce014ff614fa6e858d04464660fc1e3f925a2019edcc1244aa4f90a97111b05073bd86bbac0541b4414e67394335fee818013b1e35ce589ecec16fe9d1f32daee424cdfafed3b0695425360e188b4f8f316a7a4981825cbdd0b050f5beddbc69226c053f48acf6df6b803f01332439f0f240e7163bab79711e82b8cba6b2beb8a28746584788248e7f21cb83a0cd5c6b2abee8a9f166109666b25df3f4f3a85961eb93f95c6daa5a0cfa4fe09b7e12bf788bd1e922114430989eee79caf405162cbb04a50504dde1c02d633e3411e6b7cc84c9753fc3c166ba2ec2e4d13375f4f6b7fa3579554515b4b3cad47dc4d5c38b9e9c6c255335c77aeba2b656c7407b2e8235ac6f6c831750e5ada49a4ecffea1a823bcd8b797f78946e2cca2d833594837a78eeeb8a772c1c38c61643fdcc48c155c70f38edd8b784ffea40ac4851b3eb92ff662875bd912f03da8f9616acccaa410ec8d9be0b2b9bb086b54407bafce64cef23196db4ec7f2342f23f35136e8daab8a20944191b5db033c459191cd060d8ff7d9a58afa62a8db3846b231372896c1af401ce648b8fac3fa3893482702d28b82ad73317d4b0cb7328563d406a84e6029aaedaa51b5cd9fb4a9ac883702748020012543d5b32753408321f9c0006f66a97472befcbe2bfb0ba2147cdcbff1e1922ea906e560efb80231d23e4c05adfc2c51a01dcb6831b45efa1f51e96eddb26ec2d819ed4ffcabf8ec551998ff1fb98b45b5aa2ac1ce46631b53963ac3a5ebf5079d841a648a1e9e69bed7a438f52cd1e9ee6b27d8ae5b99d853736d8717f4d5197777681a1064679c27a077dc2f7792b469b5bae65c50f12b7580504d6c08abbe6947828d1c6f4aede3c9b84430547a7477903f21c08dd52f18ad535edc5b5a01f7ebb0a0324540edfb16db809f33f251898d99651bb79a5b03616b2ccf15ea4562c173b952ffdabc8510c08e5db525412ff4fe5eea6324ed2ba119cf2b45f969fd490b30c91285a7cb59272cac375c01c4d722c9d13e702d66c8952ec76b29953067d3068d4b24b2085b8ad5e328e4052e4b19a3f1a019ba2f7d04b986841b1567e0f02b0917938c3a44565648dbff7b0e59d0cb40e3657a73b06b37f679694b3f562d104b7bf40aab10e30ca3b91e6dfefe13b70507a401c55e5c56a7c2a366a3e1c3c83657c6006c9bd190c20cb2ca7a4d2b6702f7b6e3cdbaea3d71417f9399a14cf0fe3ec49f0c74af5c8d339b7a61c5c08e541c76372f75811e775c5b6d77742d92ecbe662b3d5133dc6726675934f23c3bdfe4461c30fbc99e291d98a612be2c0e2ab29e0d075463e0d8c89202745a27fc8c0c8684ece4501479c99694fb4d4adcd1a569e0b88ae24dde7333bd63b940dae796b7a8db027c14b82c0368fa32aa3f9f26c0bf5e5a1d6b3e9237707022671e60f1ecbc67b8f012255c857b791f91a101d17a85138f0d9953f55fb91232c962934b388d843f9b7a938edaf00eb9333b9f5453fb16cbbc228453b403f907901e3b50ab91bdc80f1085da649fd0ecdb1b03675bf7e149336cfdcef01d0966ebed1beb0c0693da6f92584403e875d1e554e045c8a8afa510722d5ac737fd33341303652dbb114dd05cafea120601623d21277e7b57ae524478b964a5f36fe33e6fbd8e6769e5a1430e163e00cb5c82c70da3d01cb6639b4b192ff982e602d181fd73c45780c751c3421f78b878f28763849a4391bfbf23a5eaf8b57e11dec033dad3ed7cebe38ea31ac3624c89918ff14aaecf45c44879ecbee16105393274a78cc10c22156576829b415f4f0ad0543c94824e26a2f105b67b3f4e5fd7dd2dab725a272716dc9f936a1fe4cd2923adbb67f401a3a94204d724f6d85bcd5c020e2616ea16094e5482c76d6763e656c95dad2aa07671276a8c7939407773bf3b0451b70346f298e1751a9fc1630e743bb99d735df094c0a04000ac542866c3c794d92299dfba47e53e8cb0f15243f8a09e0287230d3f8a62789e2ebeda08815c63701c3925a13da593915f58ab27bf8ee8782a14b9dbb9965759718d49de9a336f2525f8bf76aad0604d3c8ef0d70e6ae854efee4342cf1d0ba2f80ffed64e400cfe4b08c04051b32bf05a4363880d0a60d30f8d554d6a043d58da0fc726dbf6662f9692692c4fd69a3daae0e295b223405f6c52652c706f92fbaea2d93eac6dc8015348106fda85aeedc90e79d8bc95ce5f3a578c586ddd1b8c2569c540040f1fb039a2b0797971862dc682e0889e612daab2573411957b8aa69de9df46c780c2acd4a73f9c11a17b1904dbf73f198eed4a6c059a9c6fce6157355222eb71f1726c019194e48378b0d51916ce2cfcf6d26dcd4ceb16d1b291d4d55963dd043dfe4650410d0527cc7a34a950ce5dfcb5a799e6b7b11d730568df98b38aa06f021d012e25da375d9138a98314e5f4778cddf8c6f6f5239c41dd7d5bbc0b2fbf4c04f804cd03ec49902d7c2540e90224b8e83bee6a1926a4218f18ccacb94a8b539b70be09510dd04aa9e5e2a6fd317ece93dac8e8ba363463998dd078e0131df083c0d5a1dd236732ae3c084dc3208a2353264d09e6142960c9870b6e110307871cf0a46f264b6c6d2d67324412606500659202f32633922fe38cf1a2befbe4974ac0f515d5e68647e757bde598249f42963263b70f4cfc5660cabbf0bd633d1aa2f78c9edc4c2b34362b7bf3b38be3cede9cf70bf192ffbb0af760f672f8267ad15785aafd69584c4d75e06a58d6adf8e9584cb6152304c39d3f3e3b917b80d562040a06094947ad28fbf69bee307195d36631f78499fe0170e70361277d51aae06836efd3b23b8c4ab1c32a0fdd81ef71d3f06229f49f5f9a78857a123384f57e08e394c3e1184a3bd44378b55917c86059bd9e19af992fb86499f4cd821e6d2201f1f336f5f15f9c27671e67006fcc6d274f3a2187c4c4e0c4d321e5f99af9cfd6013dbbd7e4907fb6437dfc53e6e401da1d516a1a9c20aef336d103615ab9834ad731727c0e9623fbc23df31d1979457e3a2ac1d1d398e8dce63f41a70ccab53d0bb6779b353a94ee2cd40328e52c353eeee339ec5d5fa53c1334f1c7197cc47a1b2663ba6a0b240b0ad89ce7fbe877ffdc785adf94cf36f6304fb0b9ba96f73f1dbbed96ff0ef187de0ab340e3c8b80620689f60e5c4bd8b16145f4ce8d2adbee651ae5d18f60521db96eac6f9a4cbfb1702fe6eecbbc3e54fb5cfb4baa5bd7261dc6dde55cf4da0615503dcd6b677be94c99d13bfd5294c4b107502b656ec3fe75c1e443fcdbee9ebb82bd6e707edfaa9df0179fa57ef454b9b5e3c074f4674b8dc577b5b44960e06b1ecdd5fa725d3434025890c5f7d9e23f35d12847511011214bc80b656f47dffc398c7507972f5329f973f9c57aa47ea5629ed2f667028301cc46a1971f671ff6228d7647195d1e96325c486ffb136b9f21ec8a72cb4cf4e8670f0d88d2a5b6f0ffdb4dc1e9dee330d90d2b178298370a9ef5f20b2ffb0c1c19c96755148c220013c5f2c54ede890081b081207e2d35eccd43ed686426210d64c315e7fee1da7f137480ac92e832d4f674643fa3c33c799316cec5dd81c922e8b743578626d5c835ed05e808501379b80d9a7887952e8f6ace0060f7402e9e249e2edb697f871287d8ab352b13e3b3df528403bf84c239d94de48828fe7ed1656e5d7491c9f295efbac110f52fca34c3c3fa62ff9e48b0e0f683ce4df49c9ac9dd90d73924c1f2f4feba8669fed425024a936bf63bf8874ff6640a04e057b7a7d80e8a0d61f8a4c20edb399304b7f3e2b9b71a3b36f59da2d34fb0be3012e99d5e1def2b1774a2c5ea7e79a83235a65ee1189b51641583759267d072ab3399bbd950cab4b7aa657cd4bbd7cfba44986549b032275528f18d1c72a297df42656d808dc7209bf7fbdac0f09af447cec7ccca21cc48fb81941cc69b218f10156c184572a61937db6fd4172bee24835cc70b86d92bd970682d579862c7b9f845978f3fa148297b5cb6b4c5b6308064dbc19c3356367af706aa4ac7846670e5550b3e93405d3a2576f78eff787dd83426bc07f10d20884a00a21019d252cbcbd12490fefc92d7d9b23b8ad91a40291f33e928bdb52920db9066d1eac1cc3d6c746bb38f7dfdbed41c8dd9392ffdb882734f5c795867070dc1ebbd1f6e83054076182486eaa03d801fc9bebb576773f032df7fee62cebd8403c1649129d08a2b39297cd8c112b21f3c40b4ca4e5311212904582194a1a1c42752e4ef35f639b6a729513a53355b0a52fa031ce4fc78e32dea5e7b3f2b93177db63f411450b66a113668eed86b33748778c25fd5ac76e423ae7f8a99dc6621a381bddeb93814f6df930a494366c1693198feb1f1c9aebd55e527bb27327c6f5b170c7ce87dd27b9d1a599c2e4b2002482e58668d2806d9bc4f987a779885d1b07952709f1ff65586fcf591f41c135ca196e7fbe65f2e68eebd3c0ea4bb8fd55f172e4656721064f685da6b97436895488cecb749e9d4201a8e1c7e08273261f4b17d55d5d30d5412af9c96ac0f5709fb5fc5329a128ebf4adea659d5ec0789a26b7ee99c4385b7f06fdf58dfb82fda8d4b84f1295c2a6d5647153c0a2791a503f68c31833df0981e2c9485c06d104436cd54a408c44ad259e048ac224bda3426d832179c8e89c5b067038e4f61015ea0f8c01849a70117f7ed3659958815c4fca9aca8151b3d8a7ff2ca8132f7e1cb9302e57f410674da5ec995b3b5e53c2921fe037006f54a244186e5f35c4eafadfd095e0d44266ef3eb4d1427efcf6c820ad3a83f6321b111a690560da92ad1a52726ac6acec6d813efe868c7d0fdac980c030f8ed9cd786bbb7800e65694bfebcf74c518a182b282bfb3f104c08a6b3ebee972636c7bd7829b00018c50e78427a24ed0f479b463d34c786adb341dfc9a9959441fdd06b856202704b5eef00931050a624593cc618a43498a1f813e2529c316618395cf2551cc596728fa73b39b1c7f91799008b25b6f16f0cc3204f8c58f89ae5252db3d951c37482d31922fa4404df9c8fa9fb76788575e4d6682bb8c32066440711378a4e635073a2cecf2c38ae41b426a85ee3167b5493bed69e7189198ec0a8e614f4f20d88bf77aa700c323d39d68b386ed79a835bde09c3db8d734a965d1b09fa88f91fe875f4f9e54fe144d94512a5b31a85a9b49729271767ef24a7b832a12a1c85d8f8f292c8bb0d87e11e2cf76951d864776a7669526963f867f03a9bf1e64ffaab0442b100615879423b507c28491bc48234b3c7328495b16947babbee42076dff7963d1fd3223300e20cbd29165076eab838b9aefdc97224e419a66ac741dadf700aa73dcf97a02fb3e9f7011ee7a0a48b236edae4a5ba7df918ff25698548216382dc04f51a8737d8a5e4742bb0fa57ca02696553aa55f4eea02c92538741ccc7dab678c73a52f1a1e0f8ab0248df3669440aa644c125666815b23b30fb9b8f7f209702bad939f8997d7b1b6592dc9a980bbd201fef55aec7f70291f5975ff64524a09b95834577a8d1779455ddb2a0e82dee245a2aaba166a8daab5f608ac9788d880b35cc24b5c65d24830533d1022b0df694398b6a4396cca15ebdfeb02ef8fb6d43dc2440e77c9e2afe2b3eeef3bb442de81d338199e1651f071c56d4b09c335783f2b2ec9da749570148e617dc988b0c96bd30313f7518a003008a5741b66b70544e53a119a4b8b76790b52acf0ef97c3144cedd3f03a2c907445971cd443dd08e5473721d3ca3fb47f2e5c562dd28e1c20133d4b5ebd9a67fc217669fc65ce210df2467df50f0612ff816acf85dc0ec2825ab33b6195021a2d1b5d4ab818b6e9543b28ac79fdcc44a5a041631220bf7eef2e111d60e37a782eb617b75c86d9b758b9ed2582e200edc614ae374628bf2623ddd88995c303d33d67b4514dd3db574e1e5d333fe836a1caff7b9903e9cf17a24dab9207386f2bbb62e0eadc3489562b0b5b35c753549ad0132416847745b3fed68e5b91d81770c6e3ac12334ad93b029a1837377714fc08e96e54e4f07aee139937dc7ff85d18a80e634a4988f43ea9537132a1e1215f5384d5f140d0ad6786f55f1d67ed9951f4931fe1bd05145c26d5d2ed3baf9f324caf2861f828078c60c4af932868c67e0668e556274798fb7efe83d90f942e3c170bd602bb0d4026ea6d90523cc6be4ba93ff3d0f0885b95a06f3c53d86a7e42a26bab3c26de98185155e8030318b0eaf3ff1096fa4bd47618a7725d73c8f71c87498ec4f819e76fcca1c0f80264c7e18f75c6d2cec3932ab2e53f7405c935c4e52bfdb0a2a7d230f5104e49c36b3fd2c9b63850bc218225ef0f59889a8af0be735dac2073a362a6ee0e8fc8657567a5be1b5135feb8b530faaa24770be0454dcb02fe47fd31a86bab49a0b59891aaf1cd3d138334010f45cca0656ea970349bf38abe719fa542a88033bd7debde3cab6be2120a3917228a0e9c9d06b25834d732b07e0c12f1a2217a8aca81e5e63b9f2eb9b50192353e6b3c8ea370e9deaf06f047b1abc85ff5c3232b0f9dc4442d7598d90ddbfba8d6dff13bc6c1ce53ff59813eb3e2dca524cef4f046571ac50f79caba06ca192825eb6906e1053371f73be36caa767acd99c94a5b7ebc851e69c341482a1fcaa20c9a54fae50ef0fb5d0abfacd1841350e3229d93227b843adfd9e951edd93e7ddd3e78be8c1b6a34e9096dcdf4815ee2ac765bdff876f23f576a2c98124067631c2ad0eb1193a038acc90dab7470a00a1eb8379fe8b6599499097c212f76633bef35aaf7870ee7583707e605d3576ad224da9c6a965931616e7444a7e27320a5cb5eab94c6259a6c3b5516a9484c488d288e595cfdf6b0f27db04d3609f6eb932c1e6a4a4eb78cbff6578c7b0c8863f9ff04ada4294e0718b83ee374116212e97d49f80d6b520b068bf0b3854b9ccb0adee816a7bde95cb79d772be503c5c944d8b0ef07325566abfad2aa5a5a032b63ad373583108ce1925d9f532835e35a282af1af3bc20ae9c0365668ce7823fbf9a49de9aacc565cb2ac08da2f7f45aedad1b554429a8998ee0c40699562355041f39aac61ad858b076fc19e5ae4239259d18e5aba0345621856f567c788d4a1086446b0b5980f7cbe7aa23793eec29258732428daed6dc3eb714449642e319c0ceb829f1a076e3090255dd85153231ffbc63806536e4a4bf9a5ba3cc8f6c9c122a2cb6845a23c9e26ff3bf4d07009a48ae5f5b0807cb35ba0a4e2c56104c9802832d7a0a1193bf758c7fb2d24bcb8e5e51a53df7c2b4e3a60f6de5b778a476b524e3c5c0e62a04e88302d0aad5dedd1add512ef8fc61ae90165b00dcd65142e0568ae1c1e70ad2e660e6bcb8ecf140ee0e8f09b2403983c54838bfadc2aefc673a1c3f145bf60a855fcf86d776c0692908bcfd5d0e8553756a412f57f49651533a7201a4a3b7d8fc61a6fbc9639fddadf720640de706094ae870e2a8839b9211164a829664715e7cd0cf65a8f3c7edf84455d7b15ed713b5cd9a5dab555aaa53b42a4a75145c2abacd170de791ec2dc6b500446c6ec3","isRememberEnabled":true,"rememberDurationInDays":0,"staticryptSaltUniqueVariableName":"472ed78106f71d6143f3c3c2e2b9699f"};
+const templateConfig = {
+  rememberExpirationKey: "staticrypt_expiration",
+  rememberPassphraseKey: "staticrypt_passphrase",
+  replaceHtmlCallback: null,
+  clearLocalStorageCallback: null,
+};
+const staticrypt = staticryptInitiator.init(staticryptConfig, templateConfig);
+
+// StatiCrypt answers with a plain true/false for a remembered password, but with an object for a linked one.
+async function tryOnLoad() {
+  try {
+    const { isSuccessful } = await staticrypt.handleDecryptOnLoad();
+    return isSuccessful === true || Boolean(isSuccessful && isSuccessful.isSuccessful);
+  } catch (error) {
+    return false;
+  }
+}
+
+window.onload = async function () {
+  let opened = await tryOnLoad();
+  if (!opened && document.getElementById("staticrypt_loading") && location.hash.indexOf("staticrypt_pwd") > -1) {
+    // An old or cut-off link: drop it and try what this device remembers.
+    try { history.replaceState(null, "", location.pathname + location.search); } catch (error) {}
+    opened = await tryOnLoad();
+  }
+  if (opened || !document.getElementById("staticrypt_loading")) return;
+  document.getElementById("staticrypt_loading").classList.add("hidden");
+  document.getElementById("staticrypt_content").classList.remove("hidden");
+  if (window.matchMedia && window.matchMedia("(pointer: fine)").matches) document.getElementById("staticrypt-password").focus();
+  if (isRememberEnabled) document.getElementById("staticrypt-remember-label").classList.remove("hidden");
+  if (!(window.crypto && window.crypto.subtle)) {
+    document.getElementById("problem").textContent = "This browser can't open these pages. Try the link in Safari or Chrome.";
+  }
+};
+
+document.getElementById("show").addEventListener("click", function () {
+  const input = document.getElementById("staticrypt-password");
+  const hidden = input.type === "password";
+  input.type = hidden ? "text" : "password";
+  this.textContent = hidden ? templateToggleAltHide : templateToggleAltShow;
+});
+
+document.getElementById("staticrypt-form").addEventListener("submit", async function (e) {
+  e.preventDefault();
+  const password = document.getElementById("staticrypt-password").value,
+    isRememberChecked = document.getElementById("staticrypt-remember").checked,
+    problem = document.getElementById("problem"),
+    go = this.querySelector(".go");
+  problem.textContent = "";
+  go.disabled = true;
+  let result = { isSuccessful: false };
+  // Try it as typed, then without the capitals and extra spaces a phone likes to add.
+  const tidy = password.trim().toLowerCase().replace(/[\s.-]+/g, " ");
+  for (const attempt of tidy === password ? [password] : [password, tidy]) {
+    try {
+      result = await staticrypt.handleDecryptionOfPage(attempt, isRememberChecked);
+    } catch (error) {
+      // Storage can be blocked; the message below covers it.
+    }
+    if (result.isSuccessful) break;
+  }
+  if (!result.isSuccessful) {
+    go.disabled = false;
+    problem.textContent = templateError;
+  }
+});
+</script>
+</body>
+</html>
